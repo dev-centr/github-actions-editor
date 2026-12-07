@@ -12,6 +12,9 @@ Cargo.lock
 .DS_Store
 Thumbs.db
 
+# Local packaging output
+/dist/
+
 # Build artifacts
 *.exe
 *.dll

@@ -65,7 +65,26 @@ image::https://img.shields.io/badge/iced-0.13-blue.svg[Iced 0.13]
 
 link:#readme-top[back to top]
 
+== Changelog
+
+See link:CHANGELOG.adoc[CHANGELOG.adoc].
+
+link:#readme-top[back to top]
+
 == Installation
+
+=== Windows installer
+
+Download `github-actions-editor-*-windows-x64-setup.exe` from
+https://github.com/dev-centr/github-actions-editor/releases[GitHub Releases].
+After install, run `github-actions-editor --version` to confirm the build.
+
+Or build locally:
+
+[source,powershell]
+----
+./packaging/windows/build-installer.ps1
+----
 
 === From Source
 

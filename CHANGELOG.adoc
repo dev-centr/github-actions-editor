@@ -1,0 +1,19 @@
+= Changelog
+
+Functional notes for the GitHub Actions Editor desktop app.
+
+== 2026-12-06
+
+=== Windows installer and release CI
+
+* Windows Inno Setup installer under `packaging/windows/` plus optional portable zip from the same stage layout
+* Artifact-free CI (`cargo check` / `cargo test`) with concurrency cancel-in-progress
+* Release workflow on `v*` tags and `workflow_dispatch` (Windows x64 installer required; Linux and macOS portable zips best-effort)
+* `--version` / `-V` CLI flag using `CARGO_PKG_VERSION`; Settings view shows the same version string
+
+== 2025-12-05 — Initial MVP
+
+* Iced desktop GUI for editing GitHub Actions workflows
+* GitHub token auth with keyring storage
+* Marketplace action search with fuzzy matching
+* TTL cache for API responses
