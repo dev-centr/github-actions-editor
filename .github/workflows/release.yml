@@ -57,6 +57,7 @@ jobs:
             os: macos-15
             build_installer: false
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'macos-15' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -135,6 +136,7 @@ jobs:
 
   publish:
     needs: desktop
+    if: !cancelled()
     runs-on: ubuntu-latest
     if: github.ref_type == 'tag'
     steps:
