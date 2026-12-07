@@ -8,13 +8,13 @@ use iced::widget::{
 };
 use iced::{Alignment, Element, Length};
 
-use super::theme::{button_style, container_style, Palette};
+use super::theme::{button_style, container_style, text_style, Palette};
 use crate::models::Workflow;
 
 /// Authentication view for GitHub login
 pub fn auth_view<'a, Message>(
-    token_input: &str,
-    error_message: Option<&str>,
+    token_input: &'a str,
+    error_message: Option<&'a str>,
     is_loading: bool,
     on_token_change: impl Fn(String) -> Message + 'a,
     on_submit: Message,
@@ -27,9 +27,7 @@ where
 
     let subtitle = text("Connect your GitHub account to get started")
         .size(16)
-        .style(iced::widget::text::Style {
-            color: Some(iced::Color::from_rgb(0.5, 0.5, 0.5)),
-        });
+        .style(text_style::hint);
 
     let token_label = text("Personal Access Token").size(14);
     
@@ -41,15 +39,11 @@ where
 
     let token_hint = text("Create a token at GitHub Settings → Developer settings → Personal access tokens")
         .size(12)
-        .style(iced::widget::text::Style {
-            color: Some(iced::Color::from_rgb(0.5, 0.5, 0.5)),
-        });
+        .style(text_style::hint);
 
     let required_scopes = text("Required scopes: repo, read:org")
         .size(12)
-        .style(iced::widget::text::Style {
-            color: Some(iced::Color::from_rgb(0.5, 0.5, 0.5)),
-        });
+        .style(text_style::hint);
 
     let submit_btn = button(
         text(if is_loading { "Connecting..." } else { "Connect" })
@@ -62,9 +56,7 @@ where
     let error_text = if let Some(err) = error_message {
         text(err)
             .size(14)
-            .style(iced::widget::text::Style {
-                color: Some(iced::Color::from_rgb(0.8, 0.2, 0.2)),
-            })
+            .style(text_style::danger)
     } else {
         text("")
     };
@@ -125,8 +117,8 @@ where
 
 /// Sidebar with workflow structure navigation
 pub fn workflow_sidebar<'a, Message>(
-    workflow: &Workflow,
-    selected_job: Option<&str>,
+    workflow: &'a Workflow,
+    selected_job: Option<&'a str>,
     selected_step: Option<usize>,
     on_job_select: impl Fn(String) -> Message + 'a + Clone,
     on_step_select: impl Fn(String, usize) -> Message + 'a + Clone,
@@ -147,9 +139,7 @@ where
 
     let workflow_name = text(workflow.name.as_deref().unwrap_or("Untitled"))
         .size(14)
-        .style(iced::widget::text::Style {
-            color: Some(iced::Color::from_rgb(0.7, 0.7, 0.7)),
-        });
+        .style(text_style::subtitle);
 
     let jobs: Vec<Element<Message>> = workflow
         .jobs
@@ -230,9 +220,9 @@ where
 
 /// Empty state view
 pub fn empty_state<'a, Message>(
-    title: &str,
-    description: &str,
-    action_label: &str,
+    title: &'a str,
+    description: &'a str,
+    action_label: &'a str,
     on_action: Message,
 ) -> Element<'a, Message>
 where
@@ -242,9 +232,7 @@ where
         text(title).size(24),
         text(description)
             .size(14)
-            .style(iced::widget::text::Style {
-                color: Some(iced::Color::from_rgb(0.5, 0.5, 0.5)),
-            }),
+            .style(text_style::hint),
         vertical_space().height(20),
         button(text(action_label).size(14))
             .on_press(on_action)
@@ -264,9 +252,9 @@ where
 
 /// Status bar showing connection status and cache info
 pub fn status_bar<'a, Message>(
-    username: Option<&str>,
+    username: Option<&'a str>,
     rate_limit: Option<u32>,
-    cache_stats: Option<&str>,
+    cache_line: Option<String>,
 ) -> Element<'a, Message>
 where
     Message: 'a,
@@ -275,17 +263,13 @@ where
 
     let auth_status = if let Some(user) = username {
         row![
-            text("●").size(10).style(iced::widget::text::Style {
-                color: Some(palette.success),
-            }),
+            text("●").size(10).style(text_style::with_color(palette.success)),
             text(format!("Connected as {}", user)).size(12),
         ]
         .spacing(6)
     } else {
         row![
-            text("●").size(10).style(iced::widget::text::Style {
-                color: Some(palette.warning),
-            }),
+            text("●").size(10).style(text_style::with_color(palette.warning)),
             text("Not connected").size(12),
         ]
         .spacing(6)
@@ -295,17 +279,17 @@ where
         .map(|r| format!("API: {}/5000", r))
         .unwrap_or_default();
 
-    let cache_text = cache_stats.unwrap_or("");
+    let cache_widget: Element<'a, Message> = if let Some(cache_text) = cache_line {
+        text(cache_text).size(11).style(text_style::muted).into()
+    } else {
+        text("").size(11).into()
+    };
 
     row![
         auth_status,
         horizontal_space(),
-        text(cache_text).size(11).style(iced::widget::text::Style {
-            color: Some(palette.text_muted),
-        }),
-        text(rate_limit_text).size(11).style(iced::widget::text::Style {
-            color: Some(palette.text_muted),
-        }),
+        cache_widget,
+        text(rate_limit_text).size(11).style(text_style::muted),
     ]
     .spacing(20)
     .align_y(Alignment::Center)

@@ -11,6 +11,7 @@ use iced::widget::{
 use iced::{Alignment, Element, Length};
 
 use crate::models::{ActionInput, MarketplaceAction, Step, Workflow};
+use crate::ui::theme::text_style;
 
 /// Fuzzy search helper
 pub struct FuzzySearch {
@@ -99,8 +100,8 @@ pub enum ComponentMessage {
 
 /// Action browser widget for searching and selecting marketplace actions
 pub fn action_browser<'a, Message>(
-    search_query: &str,
-    actions: &[MarketplaceAction],
+    search_query: &'a str,
+    actions: &'a [MarketplaceAction],
     on_search: impl Fn(String) -> Message + 'a,
     on_select: impl Fn(String) -> Message + 'a + Clone,
 ) -> Element<'a, Message>
@@ -133,9 +134,7 @@ where
                         text(&action.full_name).size(14),
                         text(&action.description)
                             .size(12)
-                            .style(iced::widget::text::Style {
-                                color: Some(iced::Color::from_rgb(0.5, 0.5, 0.5)),
-                            }),
+                            .style(text_style::hint),
                         row![
                             text(format!("⭐ {}", action.stars)).size(11),
                             horizontal_space(),
@@ -165,7 +164,7 @@ where
 /// Step editor widget for editing a workflow step
 pub fn step_editor<'a, Message>(
     index: usize,
-    step: &Step,
+    step: &'a Step,
     on_name_change: impl Fn(usize, String) -> Message + 'a,
     on_uses_change: impl Fn(usize, String) -> Message + 'a,
     on_run_change: impl Fn(usize, String) -> Message + 'a,
@@ -237,9 +236,9 @@ where
 
 /// Input field for action parameters
 pub fn action_input_field<'a, Message>(
-    name: &str,
-    input_def: &ActionInput,
-    current_value: &str,
+    name: &'a str,
+    input_def: &'a ActionInput,
+    current_value: &'a str,
     on_change: impl Fn(String, String) -> Message + 'a,
 ) -> Element<'a, Message>
 where
@@ -249,9 +248,7 @@ where
     let label = row![
         text(name).size(13),
         if input_def.required {
-            text(" *").size(13).style(iced::widget::text::Style {
-                color: Some(iced::Color::from_rgb(0.8, 0.2, 0.2)),
-            })
+            text(" *").size(13).style(text_style::danger)
         } else {
             text("").size(13)
         },
@@ -267,9 +264,7 @@ where
 
     let description = text(&input_def.description)
         .size(11)
-        .style(iced::widget::text::Style {
-            color: Some(iced::Color::from_rgb(0.5, 0.5, 0.5)),
-        });
+        .style(text_style::hint);
 
     column![label, input, description]
         .spacing(4)
@@ -277,16 +272,14 @@ where
 }
 
 /// Status indicator badge
-pub fn status_badge<'a, Message>(status: &str, color: iced::Color) -> Element<'a, Message>
+pub fn status_badge<'a, Message>(status: &'a str, _color: iced::Color) -> Element<'a, Message>
 where
     Message: 'a,
 {
     container(
         text(status)
             .size(11)
-            .style(iced::widget::text::Style {
-                color: Some(iced::Color::WHITE),
-            }),
+            .style(text_style::on_primary),
     )
     .padding([2, 8])
     .into()

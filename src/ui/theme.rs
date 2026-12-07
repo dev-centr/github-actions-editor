@@ -3,7 +3,7 @@
 //! Custom theme with GitHub-inspired colors.
 
 use iced::color;
-use iced::widget::{button, container, text_input};
+use iced::widget::{button, container, text, text_input};
 use iced::{Background, Border, Color, Theme};
 
 /// GitHub-inspired color palette
@@ -35,6 +35,49 @@ impl Default for Palette {
             text: color!(0xe6edf3),             // Primary text
             text_muted: color!(0x7d8590),       // Muted text
             border: color!(0x30363d),           // Border color
+        }
+    }
+}
+
+/// Custom text styles (Iced 0.13 expects `Fn(&Theme) -> text::Style`).
+pub mod text_style {
+    use super::*;
+
+    pub fn with_color(color: Color) -> impl Fn(&Theme) -> text::Style {
+        move |_theme| text::Style {
+            color: Some(color),
+        }
+    }
+
+    pub fn muted(_theme: &Theme) -> text::Style {
+        let palette = Palette::default();
+        text::Style {
+            color: Some(palette.text_muted),
+        }
+    }
+
+    pub fn subtitle(_theme: &Theme) -> text::Style {
+        text::Style {
+            color: Some(Color::from_rgb(0.7, 0.7, 0.7)),
+        }
+    }
+
+    pub fn hint(_theme: &Theme) -> text::Style {
+        text::Style {
+            color: Some(Color::from_rgb(0.5, 0.5, 0.5)),
+        }
+    }
+
+    pub fn danger(_theme: &Theme) -> text::Style {
+        let palette = Palette::default();
+        text::Style {
+            color: Some(palette.danger),
+        }
+    }
+
+    pub fn on_primary(_theme: &Theme) -> text::Style {
+        text::Style {
+            color: Some(Color::WHITE),
         }
     }
 }

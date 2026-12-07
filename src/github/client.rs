@@ -6,7 +6,23 @@ use super::auth::{AuthError, AuthManager, TokenValidation};
 use crate::models::{ActionMetadata, RepositoryInfo, TokenInfo};
 use chrono::{DateTime, Utc};
 use octocrab::Octocrab;
+use serde::Deserialize;
 use thiserror::Error;
+
+#[derive(Debug, Deserialize)]
+struct RepositorySecretsList {
+    secrets: Vec<NamedGitHubItem>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RepositoryVariablesList {
+    variables: Vec<NamedGitHubItem>,
+}
+
+#[derive(Debug, Deserialize)]
+struct NamedGitHubItem {
+    name: String,
+}
 
 #[derive(Error, Debug)]
 pub enum ClientError {
@@ -246,7 +262,8 @@ impl GitHubClient {
         repo: &str,
     ) -> Result<Vec<String>, ClientError> {
         let client = self.get_client()?;
-        let secrets = client.actions().list_repository_secrets(owner, repo).await?;
+        let route = format!("/repos/{owner}/{repo}/actions/secrets");
+        let secrets: RepositorySecretsList = client.get(route, None::<&()>).await?;
 
         Ok(secrets.secrets.into_iter().map(|s| s.name).collect())
     }
@@ -258,7 +275,8 @@ impl GitHubClient {
         repo: &str,
     ) -> Result<Vec<String>, ClientError> {
         let client = self.get_client()?;
-        let vars = client.actions().list_repository_variables(owner, repo).await?;
+        let route = format!("/repos/{owner}/{repo}/actions/variables");
+        let vars: RepositoryVariablesList = client.get(route, None::<&()>).await?;
 
         Ok(vars.variables.into_iter().map(|v| v.name).collect())
     }

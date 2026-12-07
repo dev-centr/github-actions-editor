@@ -457,14 +457,15 @@ impl App {
                     let content = self.render_editor_content(workflow);
 
                     let cache_stats = self.cache.stats();
+                    let cache_line = Some(format!(
+                        "Cache: {} entries, {}",
+                        cache_stats.disk_entries,
+                        cache_stats.disk_size_human()
+                    ));
                     let status = status_bar(
                         self.username.as_deref(),
                         self.rate_limit,
-                        Some(&format!(
-                            "Cache: {} entries, {}",
-                            cache_stats.disk_entries,
-                            cache_stats.disk_size_human()
-                        )),
+                        cache_line,
                     );
 
                     editor_view(sidebar, content, status)
@@ -479,13 +480,19 @@ impl App {
             }
 
             Screen::Settings => {
-                // TODO: Settings view
-                text("Settings").into()
+                column![
+                    text("GitHub Actions Editor").size(20),
+                    text(format!("Version {}", env!("CARGO_PKG_VERSION"))).size(14),
+                    text("Desktop GUI for GitHub Actions workflows").size(12),
+                ]
+                .spacing(8)
+                .padding(20)
+                .into()
             }
         }
     }
 
-    fn render_editor_content(&self, workflow: &Workflow) -> Element<Message> {
+    fn render_editor_content<'a>(&'a self, workflow: &'a Workflow) -> Element<'a, Message> {
         let action_browser_panel = action_browser(
             &self.action_search_query,
             &self.marketplace_actions,

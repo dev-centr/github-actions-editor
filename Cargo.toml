@@ -7,7 +7,7 @@ version = "0.1.0"
 edition = "2021"
 authors = ["AMDphreak"]
 license = "MIT"
-repository = "https://github.com/amdphreak/github-actions-editor"
+repository = "https://github.com/dev-centr/github-actions-editor"
 
 [workspace.dependencies]
 # GUI Framework
