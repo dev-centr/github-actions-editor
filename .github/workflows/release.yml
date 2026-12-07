@@ -1,0 +1,148 @@
+# Build desktop release artifacts on v* tags or manual dispatch.
+# Phase 1: Windows x64 Inno Setup installer + portable zip (required).
+# Linux/macOS release zips are best-effort; see job output if a platform is skipped.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version stamp when not running from a tag (for example 0.1.0)
+        required: false
+        default: '0.1.0'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify tag matches Cargo.toml
+        shell: bash
+        run: |
+          want="${{ github.event.inputs.version }}"
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            want="${GITHUB_REF_NAME#v}"
+          fi
+          if [ -z "$want" ]; then want="0.1.0"; fi
+          have="$(sed -n '/\[workspace.package\]/,/^$/s/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
+          if [ "$have" != "$want" ]; then
+            echo "::error file=Cargo.toml::workspace version is '$have' but release expects '$want'."
+            exit 1
+          fi
+
+  desktop:
+    name: Desktop (${{ matrix.triplet }})
+    needs: verify-version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - triplet: windows-x64
+            os: windows-latest
+            build_installer: true
+          - triplet: linux-x64
+            os: ubuntu-latest
+            build_installer: false
+          - triplet: macos-arm64
+            os: macos-14
+            build_installer: false
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install Linux GUI dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev \
+            libxcb-xfixes0-dev libasound2-dev libssl-dev pkg-config
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          want="${{ github.event.inputs.version }}"
+          if [ "${{ github.ref_type }}" = "tag" ]; then want="${GITHUB_REF_NAME#v}"; fi
+          if [ -z "$want" ]; then want="0.1.0"; fi
+          echo "value=$want" >> "$GITHUB_OUTPUT"
+
+      - name: cargo test
+        run: cargo test
+
+      - name: cargo build --release
+        run: cargo build --release
+
+      - name: Windows portable zip and Inno installer
+        if: matrix.build_installer
+        shell: pwsh
+        run: |
+          $have = (Get-Command iscc.exe -ErrorAction SilentlyContinue) -or `
+            (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") -or `
+            (Test-Path "$env:ProgramFiles\Inno Setup 6\ISCC.exe") -or `
+            (Test-Path "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe")
+          if (-not $have) { choco install innosetup -y --no-progress }
+          ./packaging/windows/build-installer.ps1 -Version '${{ steps.ver.outputs.value }}'
+
+      - name: Non-Windows portable zip
+        if: "!matrix.build_installer"
+        shell: bash
+        run: |
+          ver='${{ steps.ver.outputs.value }}'
+          mkdir -p "dist/github-actions-editor-${ver}-${{ matrix.triplet }}"
+          stage="dist/github-actions-editor-${ver}-${{ matrix.triplet }}"
+          cp target/release/github-actions-editor "$stage/"
+          cp README.adoc CHANGELOG.adoc LICENSE "$stage/" 2>/dev/null || true
+          (cd dist && zip -r "github-actions-editor-${ver}-${{ matrix.triplet }}.zip" "$(basename "$stage")")
+          sha256sum "dist/github-actions-editor-${ver}-${{ matrix.triplet }}.zip" | awk '{print $1}' > \
+            "dist/github-actions-editor-${ver}-${{ matrix.triplet }}.zip.sha256"
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.build_installer
+        with:
+          name: github-actions-editor-${{ matrix.triplet }}
+          path: |
+            dist/github-actions-editor-*-windows-x64.zip
+            dist/github-actions-editor-*-windows-x64.zip.sha256
+            dist/github-actions-editor-*-windows-x64-setup.exe
+            dist/github-actions-editor-*-windows-x64-setup.exe.sha256
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: "!matrix.build_installer"
+        with:
+          name: github-actions-editor-${{ matrix.triplet }}
+          path: |
+            dist/github-actions-editor-*-${{ matrix.triplet }}.zip
+            dist/github-actions-editor-*-${{ matrix.triplet }}.zip.sha256
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: desktop
+    runs-on: ubuntu-latest
+    if: github.ref_type == 'tag'
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: artifacts/**
+          generate_release_notes: true
