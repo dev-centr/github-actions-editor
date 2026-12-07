@@ -54,7 +54,7 @@ jobs:
             os: ubuntu-latest
             build_installer: false
           - triplet: macos-arm64
-            os: macos-14
+            os: macos-15
             build_installer: false
     runs-on: ${{ matrix.os }}
     steps:
